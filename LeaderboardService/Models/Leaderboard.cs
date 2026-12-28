@@ -1,3 +1,5 @@
+using LeaderboardService.DTOs;
+
 namespace LeaderboardService.Models;
 
 public class Leaderboard
@@ -7,9 +9,20 @@ public class Leaderboard
     public int GameId { get; set; }
     public Game Game { get; set; } = null!;
 
-    public required string Slug { get; set; }
-    public required string Name { get; set; }
+    public string Slug { get; set; } = null!;
+    public string Name { get; set; } = null!;
 
     public SortOrder SortOrder { get; set; }
     public ScoreFormat Format { get; set; }
+
+    private Leaderboard() { }
+
+    public Leaderboard(CreateBoardRequest request, int gameId)
+    {
+        GameId = gameId;
+        Slug = request.Slug;
+        Name = request.Name;
+        SortOrder = request.SortOrder!.Value;
+        Format = request.Format;
+    }
 }
