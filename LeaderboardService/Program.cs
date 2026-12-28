@@ -10,5 +10,5 @@ public class Program
         app.MapGet("/", () => "Hello World!");
 
         app.Run();
-    }i
+    }
 }
