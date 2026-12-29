@@ -14,6 +14,7 @@ public static class ScoreEndpoints
     {
         app.MapPost("/{gameSlug}/{boardSlug}", SubmitScore);
         app.MapGet("/{gameSlug}", GetGame);
+        app.MapPost("/{gameSlug}/plays", AddPlays);
         app.MapGet("/{gameSlug}/{boardSlug}", GetTopScores);
         app.MapGet("/{gameSlug}/{boardSlug}/around/{playerId}", GetScoresAroundPlayer);
     }
@@ -77,6 +78,22 @@ public static class ScoreEndpoints
 
         List<Leaderboard> boards = await db.BoardsFor(game).OrderBy(board => board.Id).ToListAsync();
         GameResponse response = new(game, boards);
+        return Results.Ok(response);
+    }
+
+    private static async Task<IResult> AddPlays(string gameSlug, [FromHeader(Name = "Api-Key")] string? apiKey, AddPlaysRequest? request, LeaderboardDbContext db)
+    {
+        Game? game = await db.FindGame(gameSlug);
+        if (game is null)
+            return Results.NotFound();
+
+        if (apiKey is null || !ApiKeys.Matches(apiKey, game.ApiKeyHash))
+            return Results.Unauthorized();
+
+        int amount = request?.Amount ?? 1;
+        long playCount = await db.AddPlays(game.Id, amount);
+
+        PlayCountResponse response = new(playCount);
         return Results.Ok(response);
     }
 

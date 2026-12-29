@@ -16,6 +16,13 @@ public class LeaderboardDbContext(DbContextOptions<LeaderboardDbContext> options
         return await Games.SingleOrDefaultAsync(game => game.Slug == slug);
     } 
 
+    public async Task<long> AddPlays(int gameId, int amount)
+    {
+        IQueryable<Game> games = Games.Where(game => game.Id == gameId);
+        await games.ExecuteUpdateAsync(setters => setters.SetProperty(game => game.PlayCount, game => game.PlayCount + amount));
+        return await games.Select(game => game.PlayCount).SingleAsync();
+    }
+
     public async Task<Leaderboard?> FindBoard(Game game, string slug)
     {
         return await BoardsFor(game).SingleOrDefaultAsync(board => board.Slug == slug);
@@ -32,6 +39,14 @@ public class LeaderboardDbContext(DbContextOptions<LeaderboardDbContext> options
             .Where(player => player.GameId == game.Id)
             .Where(player => player.Provider == provider)
             .Where(player => player.ExternalId == externalId)
+            .SingleOrDefaultAsync();
+    }
+
+    public async Task<Player?> FindPlayer(Game game, int playerId)
+    {
+        return await Players
+            .Where(player => player.GameId == game.Id)
+            .Where(player => player.Id == playerId)
             .SingleOrDefaultAsync();
     }
 

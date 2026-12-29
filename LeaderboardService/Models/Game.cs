@@ -9,6 +9,7 @@ public class Game
     public string Name { get; set; } = null!;
     public string ApiKeyHash { get; set; } = null!;
     public int? SteamAppId { get; set; }
+    public long PlayCount { get; set; }
 
     private Game() { }
 
