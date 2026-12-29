@@ -25,4 +25,12 @@ public class Leaderboard
         SortOrder = request.SortOrder!.Value;
         Format = request.Format;
     }
+
+    public bool IsBetter(long value, long currentBest)
+    {
+        if (SortOrder == SortOrder.Ascending)
+            return value < currentBest;
+
+        return value > currentBest;
+    }
 }

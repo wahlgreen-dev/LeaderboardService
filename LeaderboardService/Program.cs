@@ -19,6 +19,7 @@ public class Program
 
         app.MapGet("/", () => "Hello World!");
         app.MapAdminEndpoints();
+        app.MapScoreEndpoints();
 
         app.Run();
     }

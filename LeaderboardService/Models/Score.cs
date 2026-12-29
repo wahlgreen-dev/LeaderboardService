@@ -12,4 +12,19 @@ public class Score
 
     public long Value { get; set; }
     public DateTime AchievedAt { get; set; }
+
+    private Score() { }
+
+    public Score(Leaderboard board, Player player, long value)
+    {
+        Leaderboard = board;
+        Player = player;
+        SetValue(value);
+    }
+
+    public void SetValue(long value)
+    {
+        Value = value;
+        AchievedAt = DateTime.UtcNow;
+    }
 }

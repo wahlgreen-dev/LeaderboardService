@@ -1,6 +1,66 @@
-﻿namespace LeaderboardService.Endpoints;
+﻿using LeaderboardService.Auth;
+using LeaderboardService.Data;
+using LeaderboardService.DTOs;
+using LeaderboardService.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore.Storage;
+
+namespace LeaderboardService.Endpoints;
 
 public static class ScoreEndpoints
 {
-    
+    public static void MapScoreEndpoints(this IEndpointRouteBuilder app)
+    {
+        app.MapPost("/{gameSlug}/{boardSlug}", SubmitScore);
+    }
+
+    private static async Task<IResult> SubmitScore(string gameSlug, string boardSlug, [FromHeader(Name = "Api-Key")] string? apiKey, SubmitScoreRequest request, LeaderboardDbContext db)
+    {
+        Game? game = await db.FindGame(gameSlug);
+        if (game is null)
+            return Results.NotFound();
+
+        if (apiKey is null || !ApiKeys.Matches(apiKey, game.ApiKeyHash))
+            return Results.Unauthorized();
+
+        Leaderboard? board = await db.FindBoard(game, boardSlug);
+        if (board is null)
+            return Results.NotFound();
+
+        if (request.Provider != PlayerProvider.Guest)
+            return Results.BadRequest("Only guests are supported");
+
+        if (!Guid.TryParse(request.Credential, out Guid guestId))
+            return Results.BadRequest("Invalid credential");
+
+        long value = request.Value!.Value;
+        string externalId = guestId.ToString();
+
+        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync();
+
+        Player? player = await db.FindPlayer(game, request.Provider, externalId);
+        if (player is null)
+        {
+            player = new Player(request, externalId, game.Id);
+            db.Players.Add(player);
+        }
+
+        player.DisplayName = request.DisplayName;
+
+        Score? score = await db.FindScore(board, player);
+        bool isNewBest = score is null || board.IsBetter(value, score.Value);
+        if (score is null)
+        {
+            score = new Score(board, player, value);
+            db.Scores.Add(score);
+        }
+        else if (isNewBest)
+            score.SetValue(value);
+
+        await db.SaveChangesAsync();
+        int rank = await db.GetRank(board, score);
+        await transaction.CommitAsync();
+
+        return Results.Ok(new SubmitScoreResponse(score, isNewBest, rank));
+    }
 }
