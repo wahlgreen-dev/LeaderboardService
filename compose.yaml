@@ -1,5 +1,6 @@
 services:
   leaderboard:
+    container_name: leaderboard
     build: .
     restart: unless-stopped
     environment:
