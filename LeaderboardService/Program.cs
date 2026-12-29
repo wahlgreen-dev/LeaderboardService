@@ -22,8 +22,6 @@ public class Program
             scope.ServiceProvider.GetRequiredService<LeaderboardDbContext>().Database.Migrate();
 
         app.UseCors();
-
-        app.MapGet("/", () => "Hello World!");
         app.MapAdminEndpoints();
         app.MapScoreEndpoints();
 

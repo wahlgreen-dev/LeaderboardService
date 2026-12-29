@@ -1,0 +1,13 @@
+services:
+  leaderboard:
+    build: .
+    restart: unless-stopped
+    environment:
+      AdminKey: ${ADMIN_KEY:?}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - leaderboard-data:/data
+
+volumes:
+  leaderboard-data:
