@@ -12,6 +12,8 @@ public static class ScoreEndpoints
     public static void MapScoreEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapPost("/{gameSlug}/{boardSlug}", SubmitScore);
+        app.MapGet("/{gameSlug}/{boardSlug}", GetTopScores);
+        app.MapGet("/{gameSlug}/{boardSlug}/around/{playerId}", GetScoresAroundPlayer);
     }
 
     private static async Task<IResult> SubmitScore(string gameSlug, string boardSlug, [FromHeader(Name = "Api-Key")] string? apiKey, SubmitScoreRequest request, LeaderboardDbContext db)
@@ -47,7 +49,7 @@ public static class ScoreEndpoints
 
         player.DisplayName = request.DisplayName;
 
-        Score? score = await db.FindScore(board, player);
+        Score? score = await db.FindScore(board, player.Id);
         bool isNewBest = score is null || board.IsBetter(value, score.Value);
         if (score is null)
         {
@@ -62,5 +64,49 @@ public static class ScoreEndpoints
         await transaction.CommitAsync();
 
         return Results.Ok(new SubmitScoreResponse(score, isNewBest, rank));
+    }
+
+    private static async Task<IResult> GetTopScores(string gameSlug, string boardSlug, LeaderboardDbContext db, int limit = 10, int? playerId = null)
+    {
+        Game? game = await db.FindGame(gameSlug);
+        if (game is null)
+            return Results.NotFound();
+
+        Leaderboard? board = await db.FindBoard(game, boardSlug);
+        if (board is null)
+            return Results.NotFound();
+
+        List<LeaderboardEntry> entries = await db.GetEntries(board, 0, Math.Clamp(limit, 1, 100));
+        if (playerId is null)
+            return Results.Ok(new LeaderboardResponse(entries, null));
+
+        Score? score = await db.FindScore(board, playerId.Value);
+        if (score is null)
+            return Results.Ok(new LeaderboardResponse(entries, null));
+
+        int rank = await db.GetRank(board, score);
+        return Results.Ok(new LeaderboardResponse(entries, new LeaderboardEntry(score, rank)));
+    }
+
+    private static async Task<IResult> GetScoresAroundPlayer(string gameSlug, string boardSlug, int playerId, LeaderboardDbContext db, int range = 2)
+    {
+        Game? game = await db.FindGame(gameSlug);
+        if (game is null)
+            return Results.NotFound();
+
+        Leaderboard? board = await db.FindBoard(game, boardSlug);
+        if (board is null)
+            return Results.NotFound();
+
+        Score? score = await db.FindScore(board, playerId);
+        if (score is null)
+            return Results.NotFound();
+
+        range = Math.Clamp(range, 0, 50);
+        int rank = await db.GetRank(board, score);
+        int firstRank = Math.Max(1, rank - range);
+        int lastRank = rank + range;
+
+        return Results.Ok(await db.GetEntries(board, firstRank - 1, lastRank - firstRank + 1));
     }
 }

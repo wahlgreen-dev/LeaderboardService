@@ -3,11 +3,7 @@ using LeaderboardService.Models;
 
 namespace LeaderboardService.DTOs;
 
-public record SubmitScoreRequest(
-    PlayerProvider Provider,
-    [Required] string Credential,
-    [Required, StringLength(32)] string DisplayName,
-    [Required] long? Value);
+public record SubmitScoreRequest(PlayerProvider Provider, [Required] string Credential, [Required, StringLength(32)] string DisplayName, [Required] long? Value);
 
 public record SubmitScoreResponse(int PlayerId, long BestValue, bool IsNewBest, int Rank)
 {

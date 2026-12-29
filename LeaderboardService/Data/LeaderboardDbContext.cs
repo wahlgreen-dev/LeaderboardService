@@ -1,3 +1,4 @@
+using LeaderboardService.DTOs;
 using LeaderboardService.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -34,11 +35,12 @@ public class LeaderboardDbContext(DbContextOptions<LeaderboardDbContext> options
             .SingleOrDefaultAsync();
     }
 
-    public async Task<Score?> FindScore(Leaderboard board, Player player)
+    public async Task<Score?> FindScore(Leaderboard board, int playerId)
     {
         return await Scores
+            .Include(score => score.Player)
             .Where(score => score.LeaderboardId == board.Id)
-            .Where(score => score.PlayerId == player.Id)
+            .Where(score => score.PlayerId == playerId)
             .SingleOrDefaultAsync();
     }
 
@@ -58,6 +60,27 @@ public class LeaderboardDbContext(DbContextOptions<LeaderboardDbContext> options
             .CountAsync();
 
         return betterScores + earlierTies + 1;
+    }
+
+    public async Task<List<LeaderboardEntry>> GetEntries(Leaderboard board, int skip, int take)
+    {
+        IQueryable<Score> boardScores = Scores
+            .Include(score => score.Player)
+            .Where(score => score.LeaderboardId == board.Id);
+
+        IOrderedQueryable<Score> sortedScores;
+        if (board.SortOrder == SortOrder.Ascending)
+            sortedScores = boardScores.OrderBy(score => score.Value);
+        else
+            sortedScores = boardScores.OrderByDescending(score => score.Value);
+
+        List<Score> scores = await sortedScores
+            .ThenBy(score => score.AchievedAt)
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync();
+
+        return scores.Select((score, index) => new LeaderboardEntry(score, skip + index + 1)).ToList();
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
