@@ -3,6 +3,7 @@ using LeaderboardService.Data;
 using LeaderboardService.DTOs;
 using LeaderboardService.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
 namespace LeaderboardService.Endpoints;
@@ -12,6 +13,7 @@ public static class ScoreEndpoints
     public static void MapScoreEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapPost("/{gameSlug}/{boardSlug}", SubmitScore);
+        app.MapGet("/{gameSlug}", GetGame);
         app.MapGet("/{gameSlug}/{boardSlug}", GetTopScores);
         app.MapGet("/{gameSlug}/{boardSlug}/around/{playerId}", GetScoresAroundPlayer);
     }
@@ -63,7 +65,19 @@ public static class ScoreEndpoints
         int rank = await db.GetRank(board, score);
         await transaction.CommitAsync();
 
-        return Results.Ok(new SubmitScoreResponse(score, isNewBest, rank));
+        SubmitScoreResponse response = new(score, isNewBest, rank);
+        return Results.Ok(response);
+    }
+
+    private static async Task<IResult> GetGame(string gameSlug, LeaderboardDbContext db)
+    {
+        Game? game = await db.FindGame(gameSlug);
+        if (game is null)
+            return Results.NotFound();
+
+        List<Leaderboard> boards = await db.BoardsFor(game).OrderBy(board => board.Id).ToListAsync();
+        GameResponse response = new(game, boards);
+        return Results.Ok(response);
     }
 
     private static async Task<IResult> GetTopScores(string gameSlug, string boardSlug, LeaderboardDbContext db, int limit = 10, int? playerId = null)
@@ -77,15 +91,12 @@ public static class ScoreEndpoints
             return Results.NotFound();
 
         List<LeaderboardEntry> entries = await db.GetEntries(board, 0, Math.Clamp(limit, 1, 100));
-        if (playerId is null)
-            return Results.Ok(new LeaderboardResponse(entries, null));
+        LeaderboardEntry? playerEntry = null;
+        if (playerId is not null)
+            playerEntry = await db.FindEntry(board, playerId.Value);
 
-        Score? score = await db.FindScore(board, playerId.Value);
-        if (score is null)
-            return Results.Ok(new LeaderboardResponse(entries, null));
-
-        int rank = await db.GetRank(board, score);
-        return Results.Ok(new LeaderboardResponse(entries, new LeaderboardEntry(score, rank)));
+        LeaderboardResponse response = new(entries, playerEntry);
+        return Results.Ok(response);
     }
 
     private static async Task<IResult> GetScoresAroundPlayer(string gameSlug, string boardSlug, int playerId, LeaderboardDbContext db, int range = 2)
@@ -107,6 +118,7 @@ public static class ScoreEndpoints
         int firstRank = Math.Max(1, rank - range);
         int lastRank = rank + range;
 
-        return Results.Ok(await db.GetEntries(board, firstRank - 1, lastRank - firstRank + 1));
+        List<LeaderboardEntry> response = await db.GetEntries(board, firstRank - 1, lastRank - firstRank + 1);
+        return Results.Ok(response);
     }
 }

@@ -44,6 +44,16 @@ public class LeaderboardDbContext(DbContextOptions<LeaderboardDbContext> options
             .SingleOrDefaultAsync();
     }
 
+    public async Task<LeaderboardEntry?> FindEntry(Leaderboard board, int playerId)
+    {
+        Score? score = await FindScore(board, playerId);
+        if (score is null)
+            return null;
+
+        int rank = await GetRank(board, score);
+        return new LeaderboardEntry(score, rank);
+    }
+
     public async Task<int> GetRank(Leaderboard board, Score score)
     {
         IQueryable<Score> boardScores = Scores.Where(other => other.LeaderboardId == board.Id);

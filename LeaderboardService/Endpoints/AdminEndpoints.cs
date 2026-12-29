@@ -27,7 +27,8 @@ public static class AdminEndpoints
         db.Games.Add(game);
         await db.SaveChangesAsync();
 
-        return Results.Ok(new CreateGameResponse(game, apiKey));
+        CreateGameResponse response = new(game, apiKey);
+        return Results.Ok(response);
     }
 
     private static async Task<IResult> CreateBoards(string gameSlug, CreateBoardsRequest request, LeaderboardDbContext db)
@@ -49,6 +50,7 @@ public static class AdminEndpoints
         db.Leaderboards.AddRange(boards);
         await db.SaveChangesAsync();
 
-        return Results.Ok(boards.Select(board => new BoardResponse(board)).ToList());
+        List<BoardResponse> response = boards.Select(board => new BoardResponse(board)).ToList();
+        return Results.Ok(response);
     }
 }
