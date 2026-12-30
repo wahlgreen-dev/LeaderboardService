@@ -12,6 +12,7 @@ public static class ScoreEndpoints
 {
     public static void MapScoreEndpoints(this IEndpointRouteBuilder app)
     {
+        app.MapGet("/", GetGames);
         app.MapPost("/{gameSlug}/{boardSlug}", SubmitScore).RequireRateLimiting(RateLimits.Submit);
         app.MapGet("/{gameSlug}", GetGame);
         app.MapPost("/{gameSlug}/plays", AddPlays).RequireRateLimiting(RateLimits.Submit);
@@ -67,6 +68,13 @@ public static class ScoreEndpoints
         await transaction.CommitAsync();
 
         SubmitScoreResponse response = new(score, isNewBest, rank);
+        return Results.Ok(response);
+    }
+
+    private static async Task<IResult> GetGames(LeaderboardDbContext db)
+    {
+        List<Game> games = await db.Games.OrderBy(game => game.Name).ToListAsync();
+        List<GameListItem> response = games.Select(game => new GameListItem(game)).ToList();
         return Results.Ok(response);
     }
 
