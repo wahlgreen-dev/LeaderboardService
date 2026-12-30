@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="LeaderboardService.Tests/LeaderboardService.Tests.csproj" />
   <Project Path="LeaderboardService/LeaderboardService.csproj" />
 </Solution>
