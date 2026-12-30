@@ -12,9 +12,9 @@ public static class ScoreEndpoints
 {
     public static void MapScoreEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/{gameSlug}/{boardSlug}", SubmitScore);
+        app.MapPost("/{gameSlug}/{boardSlug}", SubmitScore).RequireRateLimiting(RateLimits.Submit);
         app.MapGet("/{gameSlug}", GetGame);
-        app.MapPost("/{gameSlug}/plays", AddPlays);
+        app.MapPost("/{gameSlug}/plays", AddPlays).RequireRateLimiting(RateLimits.Submit);
         app.MapGet("/{gameSlug}/{boardSlug}", GetTopScores);
         app.MapGet("/{gameSlug}/{boardSlug}/around/{playerId}", GetScoresAroundPlayer);
     }
