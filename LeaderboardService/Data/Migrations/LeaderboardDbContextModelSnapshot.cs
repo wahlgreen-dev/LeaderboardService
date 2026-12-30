@@ -118,6 +118,9 @@ namespace LeaderboardService.Data.Migrations
                     b.Property<DateTime>("AchievedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("GameVersion")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("LeaderboardId")
                         .HasColumnType("INTEGER");
 

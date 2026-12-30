@@ -56,11 +56,11 @@ public static class ScoreEndpoints
         bool isNewBest = score is null || board.IsBetter(value, score.Value);
         if (score is null)
         {
-            score = new Score(board, player, value);
+            score = new Score(board, player, value, request.GameVersion);
             db.Scores.Add(score);
         }
         else if (isNewBest)
-            score.SetValue(value);
+            score.SetValue(value, request.GameVersion);
 
         await db.SaveChangesAsync();
         int rank = await db.GetRank(board, score);
