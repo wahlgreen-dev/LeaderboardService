@@ -73,7 +73,7 @@ public static class ScoreEndpoints
 
     private static async Task<IResult> GetGames(LeaderboardDbContext db)
     {
-        List<Game> games = await db.Games.OrderBy(game => game.Name).ToListAsync();
+        List<Game> games = await db.Games.Where(game => !game.IsHidden).OrderBy(game => game.Name).ToListAsync();
         List<GameListItem> response = games.Select(game => new GameListItem(game)).ToList();
         return Results.Ok(response);
     }
@@ -84,7 +84,7 @@ public static class ScoreEndpoints
         if (game is null)
             return Results.NotFound();
 
-        List<Leaderboard> boards = await db.BoardsFor(game).OrderBy(board => board.Id).ToListAsync();
+        List<Leaderboard> boards = await db.BoardsFor(game).Where(board => !board.IsHidden).OrderBy(board => board.Id).ToListAsync();
         GameResponse response = new(game, boards);
         return Results.Ok(response);
     }

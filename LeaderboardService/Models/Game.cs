@@ -10,6 +10,7 @@ public class Game
     public string ApiKeyHash { get; set; } = null!;
     public int? SteamAppId { get; set; }
     public long PlayCount { get; set; }
+    public bool IsHidden { get; set; }
 
     private Game() { }
 

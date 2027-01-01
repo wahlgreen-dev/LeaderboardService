@@ -14,6 +14,7 @@ public class Leaderboard
 
     public SortOrder SortOrder { get; set; }
     public ScoreFormat Format { get; set; }
+    public bool IsHidden { get; set; }
 
     private Leaderboard() { }
 

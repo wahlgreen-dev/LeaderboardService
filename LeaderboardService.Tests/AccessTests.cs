@@ -97,7 +97,7 @@ public class AccessTests : ApiTests
         {
             string method = endpoint.Metadata.GetRequiredMetadata<HttpMethodMetadata>().HttpMethods.Single();
             string path = endpoint.RoutePattern.RawText!.Replace("{gameSlug}", "game").Replace("{boardSlug}", "kills").Replace("{playerId}", "1");
-            object body = new { slug = "new", name = "New", displayName = "New", count = 1, boards = new[] { new { slug = "new", name = "New", sortOrder = "ascending" } } };
+            object body = new { slug = "new", name = "New", displayName = "New", count = 1, hidden = true, boards = new[] { new { slug = "new", name = "New", sortOrder = "ascending" } } };
             HttpResponseMessage response = await Api.SendAsAdmin(new HttpMethod(method), path, method is "GET" or "DELETE" ? null : body, "wrong");
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), $"{method} {path} ");

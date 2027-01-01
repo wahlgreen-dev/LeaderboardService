@@ -4,7 +4,9 @@ public record GameCreated(string ApiKey);
 
 public record KeyReplaced(string ApiKey);
 
-public record GameInfo(long PlayCount);
+public record GameInfo(long PlayCount, List<BoardListed> Boards);
+
+public record BoardListed(string Slug);
 
 public record GameListed(string Slug, string Name);
 

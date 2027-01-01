@@ -14,6 +14,10 @@ public record RenameGameRequest([Required, StringLength(100)] string Name);
 
 public record SetPlayCountRequest([Required, Range(0, int.MaxValue)] int? Count);
 
+public record SetHiddenRequest([Required] bool? Hidden);
+
+public record HiddenResponse(bool Hidden);
+
 public record RenamePlayerRequest([Required, StringLength(32)] string DisplayName);
 
 public record AdminPlayerResponse(int Id, string DisplayName)
@@ -23,9 +27,9 @@ public record AdminPlayerResponse(int Id, string DisplayName)
 
 public record ApiKeyResponse(string ApiKey);
 
-public record AdminGameResponse(int Id, string Slug, string Name, int? SteamAppId, long PlayCount)
+public record AdminGameResponse(int Id, string Slug, string Name, int? SteamAppId, long PlayCount, bool Hidden)
 {
-    public AdminGameResponse(Game game) : this(game.Id, game.Slug, game.Name, game.SteamAppId, game.PlayCount) { }
+    public AdminGameResponse(Game game) : this(game.Id, game.Slug, game.Name, game.SteamAppId, game.PlayCount, game.IsHidden) { }
 }
 
 public record CreateBoardRequest([Required, StringLength(64), RegularExpression(SlugRules.Pattern)] string Slug, [Required, StringLength(100)] string Name, [Required] SortOrder? SortOrder, ScoreFormat Format = ScoreFormat.Number);

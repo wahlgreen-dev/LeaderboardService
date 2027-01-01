@@ -17,7 +17,9 @@ public static class AdminEndpoints
         admin.MapPatch("/games/{gameSlug}", RenameGame);
         admin.MapPost("/games/{gameSlug}/key", ReplaceApiKey);
         admin.MapPut("/games/{gameSlug}/plays", SetPlayCount);
+        admin.MapPut("/games/{gameSlug}/hidden", SetGameHidden);
         admin.MapPost("/games/{gameSlug}/boards", CreateBoards);
+        admin.MapPut("/games/{gameSlug}/boards/{boardSlug}/hidden", SetBoardHidden);
         admin.MapDelete("/games/{gameSlug}/boards/{boardSlug}/scores/{playerId}", DeleteScore);
         admin.MapPatch("/games/{gameSlug}/players/{playerId}", RenamePlayer);
         admin.MapDelete("/games/{gameSlug}/players/{playerId}", DeletePlayer);
@@ -85,6 +87,19 @@ public static class AdminEndpoints
         return Results.Ok(response);
     }
 
+    private static async Task<IResult> SetGameHidden(string gameSlug, SetHiddenRequest request, LeaderboardDbContext db)
+    {
+        Game? game = await db.FindGame(gameSlug);
+        if (game is null)
+            return Results.NotFound();
+
+        game.IsHidden = request.Hidden!.Value;
+        await db.SaveChangesAsync();
+
+        HiddenResponse response = new(game.IsHidden);
+        return Results.Ok(response);
+    }
+
     private static async Task<IResult> CreateBoards(string gameSlug, CreateBoardsRequest request, LeaderboardDbContext db)
     {
         Game? game = await db.FindGame(gameSlug);
@@ -105,6 +120,23 @@ public static class AdminEndpoints
         await db.SaveChangesAsync();
 
         List<BoardResponse> response = boards.Select(board => new BoardResponse(board)).ToList();
+        return Results.Ok(response);
+    }
+
+    private static async Task<IResult> SetBoardHidden(string gameSlug, string boardSlug, SetHiddenRequest request, LeaderboardDbContext db)
+    {
+        Game? game = await db.FindGame(gameSlug);
+        if (game is null)
+            return Results.NotFound();
+
+        Leaderboard? board = await db.FindBoard(game, boardSlug);
+        if (board is null)
+            return Results.NotFound();
+
+        board.IsHidden = request.Hidden!.Value;
+        await db.SaveChangesAsync();
+
+        HiddenResponse response = new(board.IsHidden);
         return Results.Ok(response);
     }
 
