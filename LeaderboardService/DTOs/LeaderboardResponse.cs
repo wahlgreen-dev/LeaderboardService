@@ -2,7 +2,7 @@
 
 namespace LeaderboardService.DTOs;
 
-public record LeaderboardResponse(List<LeaderboardEntry> Entries, LeaderboardEntry? Player);
+public record LeaderboardResponse(List<LeaderboardEntry> Entries, int Total, LeaderboardEntry? Player);
 
 public record LeaderboardEntry(int Rank, int PlayerId, string DisplayName, long Value, DateTime AchievedAt, string? GameVersion)
 {

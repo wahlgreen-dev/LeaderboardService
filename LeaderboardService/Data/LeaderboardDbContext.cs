@@ -71,7 +71,7 @@ public class LeaderboardDbContext(DbContextOptions<LeaderboardDbContext> options
 
     public async Task<int> GetRank(Leaderboard board, Score score)
     {
-        IQueryable<Score> boardScores = Scores.Where(other => other.LeaderboardId == board.Id);
+        IQueryable<Score> boardScores = ScoresFor(board);
 
         int betterScores;
         if (board.SortOrder == SortOrder.Ascending)
@@ -89,23 +89,48 @@ public class LeaderboardDbContext(DbContextOptions<LeaderboardDbContext> options
 
     public async Task<List<LeaderboardEntry>> GetEntries(Leaderboard board, int skip, int take)
     {
-        IQueryable<Score> boardScores = Scores
-            .Include(score => score.Player)
-            .Where(score => score.LeaderboardId == board.Id);
+        List<Score> scores = await GetSortedScores(board, ScoresFor(board), skip, take);
+        return scores.Select((score, index) => new LeaderboardEntry(score, skip + index + 1)).ToList();
+    }
 
+    public async Task<List<LeaderboardEntry>> SearchEntries(Leaderboard board, string search, int skip, int take)
+    {
+        List<Score> scores = await GetSortedScores(board, ScoresFor(board, search), skip, take);
+        List<LeaderboardEntry> entries = [];
+        foreach (Score score in scores)
+        {
+            int rank = await GetRank(board, score);
+            entries.Add(new LeaderboardEntry(score, rank));
+        }
+
+        return entries;
+    }
+
+    public IQueryable<Score> ScoresFor(Leaderboard board)
+    {
+        return Scores.Where(score => score.LeaderboardId == board.Id);
+    }
+
+    public IQueryable<Score> ScoresFor(Leaderboard board, string search)
+    {
+        string name = search.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
+        return ScoresFor(board).Where(score => EF.Functions.Like(score.Player.DisplayName, $"%{name}%", @"\"));
+    }
+
+    private static async Task<List<Score>> GetSortedScores(Leaderboard board, IQueryable<Score> scores, int skip, int take)
+    {
         IOrderedQueryable<Score> sortedScores;
         if (board.SortOrder == SortOrder.Ascending)
-            sortedScores = boardScores.OrderBy(score => score.Value);
+            sortedScores = scores.OrderBy(score => score.Value);
         else
-            sortedScores = boardScores.OrderByDescending(score => score.Value);
+            sortedScores = scores.OrderByDescending(score => score.Value);
 
-        List<Score> scores = await sortedScores
+        return await sortedScores
             .ThenBy(score => score.AchievedAt)
+            .Include(score => score.Player)
             .Skip(skip)
             .Take(take)
             .ToListAsync();
-
-        return scores.Select((score, index) => new LeaderboardEntry(score, skip + index + 1)).ToList();
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

@@ -105,7 +105,7 @@ public static class ScoreEndpoints
         return Results.Ok(response);
     }
 
-    private static async Task<IResult> GetTopScores(string gameSlug, string boardSlug, LeaderboardDbContext db, int limit = 10, int? playerId = null)
+    private static async Task<IResult> GetTopScores(string gameSlug, string boardSlug, LeaderboardDbContext db, int limit = 10, int offset = 0, string? search = null, int? playerId = null)
     {
         Game? game = await db.FindGame(gameSlug);
         if (game is null)
@@ -115,12 +115,28 @@ public static class ScoreEndpoints
         if (board is null)
             return Results.NotFound();
 
-        List<LeaderboardEntry> entries = await db.GetEntries(board, 0, Math.Clamp(limit, 1, 100));
+        limit = Math.Clamp(limit, 1, 100);
+        offset = Math.Max(0, offset);
+
+        List<LeaderboardEntry> entries;
+        int total;
+        if (string.IsNullOrWhiteSpace(search))
+        {
+            entries = await db.GetEntries(board, offset, limit);
+            total = await db.ScoresFor(board).CountAsync();
+        }
+        else
+        {
+            search = search.Trim();
+            entries = await db.SearchEntries(board, search, offset, limit);
+            total = await db.ScoresFor(board, search).CountAsync();
+        }
+
         LeaderboardEntry? playerEntry = null;
         if (playerId is not null)
             playerEntry = await db.FindEntry(board, playerId.Value);
 
-        LeaderboardResponse response = new(entries, playerEntry);
+        LeaderboardResponse response = new(entries, total, playerEntry);
         return Results.Ok(response);
     }
 

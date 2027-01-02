@@ -44,6 +44,16 @@ public class TestGame(TestApi api, string slug, string apiKey)
         return await api.Get<Board>(path);
     }
 
+    public async Task<Board> GetPage(string board, int limit, int offset)
+    {
+        return await api.Get<Board>($"/{Slug}/{board}?limit={limit}&offset={offset}");
+    }
+
+    public async Task<Board> Search(string board, string name)
+    {
+        return await api.Get<Board>($"/{Slug}/{board}?search={Uri.EscapeDataString(name)}");
+    }
+
     public async Task<List<Entry>> GetAround(string board, int playerId, int range)
     {
         return await api.Get<List<Entry>>($"/{Slug}/{board}/around/{playerId}?range={range}");
