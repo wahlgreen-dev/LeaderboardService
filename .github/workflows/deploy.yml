@@ -41,4 +41,4 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           ssh -i ~/.ssh/deploy_key -o BatchMode=yes root@api.wahlgreen.dev
       - name: Check the live API
-        run: test "$(curl -s -o /dev/null -w '%{http_code}' https://api.wahlgreen.dev/leaderboard/mgm/score)" = 200
+        run: test "$(curl -s -o /dev/null -w '%{http_code}' https://api.wahlgreen.dev/leaderboard/mgm)" = 200
